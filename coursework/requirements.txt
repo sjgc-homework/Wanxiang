@@ -1,0 +1,19 @@
+-r q3/requirements.txt
+matplotlib==3.10.6
+scipy==1.15.3
+scikit-learn==1.7.2
+joblib==1.5.2
+mlforecast==1.0.2
+statsforecast==2.0.3
+utilsforecast==0.2.15
+coreforecast==0.0.16
+optuna==4.5.0
+numba==0.62.1
+llvmlite==0.45.1
+pyarrow==21.0.0
+fugue==0.9.6
+triad==1.0.0
+narwhals==2.7.0
+statsmodels==0.14.5
+cloudpickle==3.1.1
+tqdm==4.67.1
