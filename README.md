@@ -1,8 +1,8 @@
 [中文](README.md) | [English](README.en.md)
 
-## 随机过程期末作业
+## 随机过程期末作业 · 次日光伏功率预测
 
-[实验说明与源码](coursework/README.md)　[实验报告](coursework/实验报告.pdf)　[课堂汇报](coursework/课堂汇报.pptx)　[7 分钟讲稿](coursework/汇报讲稿.md)　[完整提交包](随机过程期末作业_提交包.zip)
+[实验报告](coursework/实验报告.pdf)　[汇报 PPT](coursework/课堂汇报.pptx)　[源码与运行说明](coursework/)　[提交包](随机过程期末作业_提交包.zip)
 
 <div align="center">
 

@@ -6,7 +6,7 @@ import sys
 import numpy as np
 import pandas as pd
 import solution
-from evaluate import cases, OUT
+from evaluate import cases
 
 HERE = Path(__file__).resolve().parent
 
@@ -15,24 +15,12 @@ def main():
     df = pd.read_csv(HERE / "train.csv", parse_dates=["time"])
     train = df[df.time < "2025-11-30"]
     models = solution.fit(train)
-    input_h, input_f, records = [], [], []
+    input_h, input_f = [], []
     examples = list(cases(df, 333, 365, 8))
-    for j, (site, h, f, truth) in enumerate(examples):
+    for j, (site, h, f, _) in enumerate(examples):
         cid = site + f"{1+j%4:02d}"
         input_h.append(h.assign(case_id=cid))
         input_f.append(f.assign(case_id=cid))
-        local = models[0][site]
-        # Post-hoc diagnostics only. The prediction never receives truth.
-        lengths, _ = solution._sun(solution._days(h, "nwp_ghi"))
-        prev = h.lmd_ghi.iloc[-96:].sum() / (local["ref"] * solution._scale(lengths[-1]))
-        energy, _, z = solution._features(solution._days(f, "nwp_ghi"),
-                                          solution._days(f, "nwp_temp"), local["ref"])
-        state = np.digitize(prev, solution.CUTS)
-        estimates = [solution._estimate_k(local, models[1], z[0], state, w, solution.BANDWIDTH)
-                     for w in (0., .8)]
-        records.append(dict(case_id=cid, day=f.time.iat[0].date(), previous_k=prev,
-                            forecast_k=z[0, 0], observed_k=truth.lmd_ghi.sum()/energy[0],
-                            no_transition_k=estimates[0], proposed_k=estimates[1]))
 
     with TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -53,8 +41,6 @@ def main():
             actual = out.loc[out.case_id == cid]
             np.testing.assert_array_equal(actual.time.to_numpy(), f.time.to_numpy())
             np.testing.assert_allclose(actual.prediction_mw, pred, rtol=1e-10, atol=1e-10)
-    OUT.mkdir(exist_ok=True, parents=True)
-    pd.DataFrame(records).to_csv(OUT / "daily_indices.csv", index=False)
     print("OK: 12 public mock cases, 1152 points. Driver and reverse replay agree.")
 
 

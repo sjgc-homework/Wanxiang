@@ -31,6 +31,27 @@ def cases(data, start, stop, stride):
             yield site, hist, day[INPUTS].copy(), day
 
 
+def daily_indices(models, site, history, forecast, truth, public):
+    """Post-forecast diagnostics. Observations on the target date only label groups."""
+    stations, pool = models
+    local = stations[site]
+    ref = local["ref"]
+    length, _ = solution._sun(solution._days(history.iloc[-N:], "nwp_ghi"))
+    previous = history.lmd_ghi.iloc[-N:].sum() / (ref * solution._scale(length[0]))
+    energy, _, features = solution._features(solution._days(forecast, "nwp_ghi"),
+                                            solution._days(forecast, "nwp_temp"), ref)
+    observed = truth.lmd_ghi.sum() / energy[0]
+    start, end = np.digitize([previous, observed], solution.CUTS)
+    label = "unchanged" if end == start else ("rise" if end > start else "fall")
+    values = dict(previous_k=previous, observed_k=observed, change=label)
+    if public:
+        values["forecast_k"] = features[0, 0]
+        for name, weight in [("no_transition_k", 0.), ("proposed_k", .8)]:
+            values[name] = solution._estimate_k(local, pool, features[0], start, weight,
+                                                solution.BANDWIDTH)
+    return values
+
+
 def stage(data, start, stop, stride, phase):
     cutoff = data.time.min() + pd.Timedelta(days=start)
     train = data.loc[data.time < cutoff]
@@ -61,6 +82,8 @@ def stage(data, start, stop, stride, phase):
             if name == "proposed":
                 assert (pred >= 0).all() and (pred <= capacity).all()
             row[name] = 100 * np.mean(abs(pred - obs) / capacity)
+        if phase != "development":
+            row.update(daily_indices(models, site, h, f, truth, phase == "public"))
         rows.append(row)
         if phase == "public":
             samples.append(truth.assign(**forecasts))
@@ -91,7 +114,18 @@ def main():
     public, samples = stage(data, 333, 365, 8, "public")
     pd.concat(samples).to_csv(OUT / "public_points.csv", index=False)
     assert len(rolling) == 432 and len(public) == 12
-    pd.concat([rolling, public]).to_csv(OUT / "cases.csv", index=False)
+    detail = public[["day", "previous_k", "forecast_k", "observed_k",
+                     "no_transition_k", "proposed_k"]].copy()
+    detail.insert(0, "case_id", public.site + (public.groupby("site").cumcount() + 1)
+                  .astype(str).str.zfill(2))
+    detail.to_csv(OUT / "daily_indices.csv", index=False)
+    columns = ["phase", "fit_end", "site", "day", *METHODS, "previous_k", "observed_k", "change"]
+    pd.concat([rolling[columns], public[columns]]).to_csv(OUT / "cases.csv", index=False)
+    state = rolling.groupby("change").agg(cases=("site", "size"),
+                                          no_transition=("no_transition", "mean"),
+                                          proposed=("proposed", "mean"))
+    state["difference_pp"] = state.proposed - state.no_transition
+    state.to_csv(OUT / "by_transition.csv")
     # The last day per eight-day block mimics the disjoint input windows.
     sparse = rolling.groupby(["fit_end", "site"]).cumcount() % 8 == 7
     summaries = []
