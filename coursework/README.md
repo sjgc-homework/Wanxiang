@@ -1,4 +1,4 @@
-# 次日光伏功率预测中的历史信息与天气变化
+# 基于辐照状态转移的次日光伏功率预测
 
 随机过程期末作业。GitHub 组织为 [sjgc-homework](https://github.com/sjgc-homework)，项目仓库为 [sjgc-homework/Wanxiang](https://github.com/sjgc-homework/Wanxiang)。上游复现版本为 [065315c](https://github.com/SLAI-wanxiang-automl/Wanxiang/tree/065315cc5542dcdc6963332a47c5f21e691dbae8)。
 
@@ -27,13 +27,13 @@ macOS 或 Linux 使用 `source .venv/bin/activate` 激活环境。若只运行�
 python q12/experiment.py
 ```
 
-脚本启动上游 `examples/pvod_models_pipeline.py`，再用同一套 `train_validation_test` 单独运行气象树模型，保留第一题的选模顺序和组合权重。已有原版输出时可用 `python q12/experiment.py --reuse-official` 只运行新增的比较。封装脚本把工作目录切换到 `packages/energy-expert` 并将该目录加入 Python 模块搜索路径。第一题的等价命令如下，省略输出路径时项目会写入其默认的 outputs 目录。
+脚本启动上游 `examples/pvod_models_pipeline.py`，再用同一套 `train_validation_test` 单独运行极端随机树，保留第一题的选模顺序和组合权重。已有原版输出时可用 `python q12/experiment.py --reuse-official` 只运行新增的比较。封装脚本把工作目录切换到 `packages/energy-expert` 并将该目录加入 Python 模块搜索路径。第一题的等价命令如下，省略输出路径时项目会写入其默认的 outputs 目录。
 
 ```bash
 python examples/pvod_models_pipeline.py dataset/PVOD/station00.csv --models SeasonalNaive AutoRidge --h 96 --step 96 --season-length 96 --num-samples 3 --top-k 2 --plot
 ```
 
-`results/pvod/quickstart.log` 保存本次运行的调参和评分记录。三次候选中有一组没有可用特征，原生优化器返回无穷大，其余两组完成 91 窗内层验证。选中配置见 `official/selection.json`。验证 MAE 第一名 AutoRidge 的测试 MAE 为 0.3504，SeasonalNaive 为 0.3727。四种方法共用 32 个窗口，气象树模型的测试 MAE 为 0.2821。PVOD 使用项目原始功率单位。
+`results/pvod/quickstart.log` 保存本次运行的调参和评分记录。三次候选中有一组没有可用特征，原生优化器返回无穷大，其余两组完成 91 窗内层验证。选中配置见 `official/selection.json`。验证 MAE 第一名 AutoRidge 的测试 MAE 为 0.3504，SeasonalNaive 为 0.3727。四种方法共用 32 个窗口，极端随机树的测试 MAE 为 0.2821。PVOD 使用项目原始功率单位。
 
 | 文件，均相对 results/pvod | 用途 |
 | --- | --- |
@@ -60,9 +60,9 @@ SeasonalNaive validation nMAE = 2.4727%
 solution validation nMAE = 1.5034%
 ```
 
-`evaluate.py` 对同一批样本独立调用原解法和自主方法。每站各时刻等权，包括夜间，先除以本站容量，再对三站的 nMAE 取平均。每段开始时重新拟合，段内参数固定。自主方法结合辐照状态转移、相似日加权中位数与日内预报曲线。在三个场站上使用同一套算法。
+`evaluate.py` 对同一批样本独立调用原版岭回归和相似日法。每站各时刻等权，包括夜间，先除以本站容量，再对三站的 nMAE 取平均。每段开始时重新拟合，段内参数固定。相似日法结合辐照状态转移、相似日加权中位数与日内预报曲线。在三个场站上使用同一套算法。
 
-| 样本 | 站日数 | 昨日同期 | 原版岭回归 | 自主方法 |
+| 样本 | 站日数 | 昨日同期 | 原版岭回归 | 相似日法 |
 | --- | ---: | ---: | ---: | ---: |
 | 7 月 9 日至 11 月 29 日滚动验证 | 432 | 4.1771% | 3.0226% | 2.3645% |
 | 其中不重叠的子集 | 54 | 4.5090% | 3.5416% | 2.5581% |
@@ -80,4 +80,4 @@ solution validation nMAE = 1.5034%
 
 ## 分工与材料来源
 
-同学 A 负责 PVOD 时间轴、原项目复现及对应图表。同学 B 负责气象模型、情景比较和典型误差分析。同学 C 负责自主算法、滚动验证与离线评测接口。实验报告列出详细分工与参考文献。项目源码沿用仓库原有许可证。PVOD 样例与模拟训练表分别来自原项目和课程学生包。
+同学 A 负责 PVOD 时间轴、原项目复现及对应图表。同学 B 负责极端随机树、场景比较和典型误差分析。同学 C 负责自主算法、滚动验证与离线评测接口。实验报告列出详细分工与参考文献。项目源码沿用仓库原有许可证。PVOD 样例与模拟训练表分别来自原项目和课程学生包。
