@@ -1,0 +1,2 @@
+model,weight_policy,n_origins,n_predictions,mae,rmse,mean_mase
+NWP-ET,frozen,32,3072,0.3239391641013652,0.7338047913975914,1.2820568222845075

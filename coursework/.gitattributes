@@ -1,0 +1,9 @@
+*.py text eol=lf
+*.md text eol=lf
+*.csv text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
+*.log text eol=lf
+q3/run.py -text
+q3/train.csv -text
+q3/baseline.py -text
